@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Altın Takip">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15171a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Altın Takip</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --text: #1f2328; --muted: #6b6f76; --border: #e4e0d6;
+    --gold: #b8860b; --gold-soft: #fbf3dc; --green: #1a7f37; --red: #cf222e; --input: #fff;
+    --c-ihtiyac: #3a6ea5; --c-istek: #c0567a; --c-birikim: #b8860b; --track: #ece8de;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15171a; --card: #1e2125; --text: #e8e6e3; --muted: #9aa0a6; --border: #30343a;
+      --gold: #e0b44c; --gold-soft: #2a2516; --green: #3fb950; --red: #f85149; --input: #16181b;
+      --c-ihtiyac: #6fa3dc; --c-istek: #e07fa0; --c-birikim: #e0b44c; --track: #2c3036; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 15px; }
+  header { padding: 18px 20px 6px; max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; justify-content: space-between; }
+  h1 { margin: 0; font-size: 22px; } h1 span { color: var(--gold); }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 8px 16px 40px; display: grid; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .stat .lbl { color: var(--muted); font-size: 13px; }
+  .stat .val { font-size: 21px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat .sub { font-size: 13px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat.main { background: var(--gold-soft); border-color: var(--gold); }
+  .pos { color: var(--green); } .neg { color: var(--red); }
+  .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #999; display: inline-block; }
+  .dot.on { background: var(--green); } .dot.off { background: var(--red); }
+  .prices { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+  .price { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .price b { display: block; font-size: 13px; margin-bottom: 3px; }
+  .price .row { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+  label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  input, select, button { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--input); color: var(--text); min-width: 0; }
+  button { cursor: pointer; background: var(--gold); color: #fff; border-color: var(--gold); font-weight: 600; }
+  button.ghost { background: transparent; color: var(--text); border-color: var(--border); font-weight: 500; }
+  button.small { padding: 4px 8px; font-size: 13px; }
+  .hint { font-size: 12px; color: var(--muted); grid-column: 1 / -1; margin-top: -2px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { padding: 8px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  tfoot td { font-weight: 650; border-bottom: none; }
+  .empty { color: var(--muted); text-align: center; padding: 18px; }
+  .actions { display: flex; gap: 4px; justify-content: flex-end; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .toolbar h2 { margin: 0; }
+  .toolbar label { max-width: 100%; } .toolbar select { max-width: 100%; }
+  main > * { min-width: 0; }
+  .err { color: var(--red); font-size: 13px; grid-column: 1 / -1; min-height: 1em; }
+  .tabs { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+  .tabs button { background: transparent; color: var(--muted); border: none; padding: 6px 14px; font-weight: 600; }
+  .tabs button.active { background: var(--gold); color: #fff; }
+  .head-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .donut-wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+  .donut-wrap svg { flex: 0 0 auto; max-width: 100%; }
+  .legend { display: grid; gap: 12px; flex: 1 1 240px; min-width: 0; }
+  .leg { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: start; }
+  .leg .sw { width: 14px; height: 14px; border-radius: 4px; margin-top: 3px; }
+  .leg .ad { font-weight: 600; } .leg .ac { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .leg .tt { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+  .bar { height: 10px; background: var(--track); border-radius: 6px; overflow: hidden; }
+  .bar > div { height: 100%; border-radius: 6px; }
+  .mini { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .kv { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; padding: 4px 0; }
+  details { border-top: 1px solid var(--border); padding: 10px 0; }
+  details:first-of-type { border-top: none; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 8px 0 0; line-height: 1.55; font-size: 14px; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  [hidden] { display: none !important; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  @media (max-width: 520px) { input, select { font-size: 16px; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .callout { background: var(--gold-soft); border: 1px solid var(--gold); border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; margin-top: 14px; }
+  @media (max-width: 520px) { header { padding: 14px 16px 4px; } main { padding: 8px 12px 30px; } .stat .val { font-size: 18px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>●</span> Altın Takip</h1>
+  <div class="head-right">
+    <div class="status"><span id="dot" class="dot"></span><span id="durum">Fiyatlar bağlanıyor…</span></div>
+    <nav class="tabs"><button data-sayfa="portfoy">Portföy</button><button data-sayfa="butce">Bütçe</button></nav>
+  </div>
+</header>
+<main id="sayfa-portfoy">
+  <section class="stats" id="ozet"></section>
+
+  <section class="card">
+    <div class="toolbar">
+      <h2>Altın Alımları</h2>
+      <label style="grid-auto-flow:column;align-items:center;gap:6px">Değerleme:
+        <select id="baz">
+          <option value="alis">Harem alış (bozdurursam alacağım)</option>
+          <option value="satis">Harem satış</option>
+        </select>
+      </label>
+    </div>
+    <form id="alimForm" autocomplete="off">
+      <label>Tarih <input type="date" name="tarih" required></label>
+      <label>Tür <select name="tur" id="turSec"></select></label>
+      <label><span id="miktarLbl">Miktar (gr)</span> <input name="miktar" inputmode="decimal" placeholder="12" required></label>
+      <label>Ödenen toplam (TL) <input name="toplam" inputmode="decimal" placeholder="73.000" required></label>
+      <label>Birim fiyat (TL) <input name="birimFiyat" inputmode="decimal" placeholder="6.083,33"></label>
+      <label>Not (isteğe bağlı) <input name="not" placeholder="Kuyumcu, vb."></label>
+      <div style="display:flex;gap:6px"><button type="submit" id="kaydetBtn" style="flex:1">Ekle</button><button type="button" class="ghost" id="iptalBtn" hidden>İptal</button></div>
+      <div class="hint" id="alimHint">Birim fiyatı kendiniz girin. Boş bırakırsanız toplam ÷ miktar olarak hesaplanır.</div>
+      <div class="err" id="alimErr"></div>
+    </form>
+    <div class="table-wrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Tarih</th><th>Tür</th><th>Miktar</th><th>Ödenen</th><th>Aldığım birim</th><th>Güncel birim</th><th>Güncel değer</th><th>Kâr / Zarar</th><th>%</th><th></th></tr></thead>
+        <tbody id="alimTablo"></tbody>
+        <tfoot id="alimToplam"></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Türe Göre Özet</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tür</th><th></th><th>Toplam miktar</th><th>Ortalama maliyet</th><th>Güncel birim</th><th>Toplam ödenen</th><th>Güncel değer</th><th>Kâr / Zarar</th><th>%</th></tr></thead>
+        <tbody id="turTablo"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Nakit ve Döviz</h2>
+    <form id="nakitForm" autocomplete="off">
+      <label>Açıklama <input name="aciklama" placeholder="Banka hesabı, elde nakit…" required></label>
+      <label>Para birimi <select name="doviz" id="dovizSec"></select></label>
+      <label><span id="tutarLbl">Tutar (TL)</span> <input name="tutar" inputmode="decimal" placeholder="25.000" required></label>
+      <div style="display:flex;gap:6px"><button type="submit" id="nakitBtn" style="flex:1">Ekle</button><button type="button" class="ghost" id="nakitIptal" hidden>İptal</button></div>
+      <div class="err" id="nakitErr"></div>
+    </form>
+    <div class="table-wrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Açıklama</th><th>Güncelleme</th><th>Tutar</th><th>Kur</th><th>TL karşılığı</th><th></th></tr></thead>
+        <tbody id="nakitTablo"></tbody>
+        <tfoot id="nakitToplam"></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Harem Altın Canlı Fiyatlar</h2>
+    <div class="prices" id="fiyatlar"></div>
+  </section>
+</main>
+<main id="sayfa-butce" hidden>
+  <section class="stats" id="butceOzet"></section>
+
+  <section class="card">
+    <h2>Aylık Net Maaş</h2>
+    <form id="maasForm" autocomplete="off">
+      <label>Ay <input type="month" name="ay" required></label>
+      <label>Net maaş (kesintiler sonrası, TL) <input name="tutar" inputmode="decimal" placeholder="45.000" required></label>
+      <label>Ek gelir (isteğe bağlı, TL) <input name="ekGelir" inputmode="decimal" placeholder="0"></label>
+      <label>Not <input name="not" placeholder="Prim, ikramiye vb."></label>
+      <div style="display:flex;gap:6px"><button type="submit" id="maasBtn" style="flex:1">Kaydet</button><button type="button" class="ghost" id="maasIptal" hidden>İptal</button></div>
+      <div class="err" id="maasErr"></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <h2>Bu Ayın Planı</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <label style="grid-auto-flow:column;align-items:center;gap:6px">Ay: <select id="planAy"></select></label>
+        <label style="grid-auto-flow:column;align-items:center;gap:6px">Kural:
+          <select id="kural">
+            <option value="50-30-20">50 / 30 / 20 (klasik)</option>
+            <option value="60-20-20">60 / 20 / 20 (zorunlu giderler yüksekse)</option>
+            <option value="70-20-10">70 / 20 / 10 (sıkı dönem)</option>
+            <option value="40-30-30">40 / 30 / 30 (hızlı birikim)</option>
+            <option value="ozel">Kendi oranlarım</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <form id="ozelForm" hidden autocomplete="off" style="margin-bottom:12px">
+      <label>İhtiyaçlar % <input name="ihtiyac" inputmode="decimal"></label>
+      <label>Kişisel harcamalar % <input name="istek" inputmode="decimal"></label>
+      <label>Birikim ve yatırım % <input name="birikim" inputmode="decimal"></label>
+      <div class="hint" id="ozelHint"></div>
+    </form>
+    <div id="planIcerik"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Acil Durum Fonu</h2>
+      <div id="acilIcerik"></div>
+    </section>
+    <section class="card">
+      <h2>Bileşik Getirinin Gücü</h2>
+      <form id="bilesikForm" autocomplete="off" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
+        <label>Yıllık reel getiri % <input name="reelGetiri" inputmode="decimal"></label>
+        <label>Süre (yıl) <input name="yil" inputmode="numeric"></label>
+      </form>
+      <div id="bilesikIcerik" style="margin-top:12px"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Aylara Göre Plan ve Gerçekleşen Yatırım</h2>
+    <div id="aylikGrafik"></div>
+    <div class="table-wrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>Ay</th><th>Not</th><th>Net gelir</th><th>İhtiyaçlar</th><th>Kişisel</th><th>Birikim/Yatırım</th><th>O ay altına yatırılan</th><th>Plana göre</th><th></th></tr></thead>
+        <tbody id="maasTablo"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Finansal Okuryazarlık Notları</h2>
+    <details open>
+      <summary>Önce kendine öde</summary>
+      <p>Maaş yatar yatmaz birikim/yatırım payını ayrı bir hesaba veya altına aktar, kalanla ayı geçir. Ay sonunda "artan olursa biriktiririm" yaklaşımı çoğu zaman sıfır birikimle biter. Otomatik talimat kurmak bu alışkanlığı kolaylaştırır.</p>
+    </details>
+    <details>
+      <summary>50 / 30 / 20 kuralı nedir?</summary>
+      <p>Net gelirin yaklaşık <b>%50'si ihtiyaçlara</b> (kira, faturalar, market, ulaşım, sağlık, kredi asgari ödemeleri), <b>%30'u kişisel isteklere</b> (dışarıda yemek, giyim, hobi, tatil, abonelikler), <b>%20'si birikim ve yatırıma</b> gider. Katı bir yasa değil, başlangıç çerçevesidir: kira ve faturalar gelirin yarısını aşıyorsa 60/20/20 gibi bir oranla başlayıp zamanla birikim payını artırmak daha gerçekçidir.</p>
+    </details>
+    <details>
+      <summary>Acil durum fonu neden önce gelir?</summary>
+      <p>İş kaybı, sağlık ya da büyük bir tamir gibi beklenmedik durumlarda yatırımını zararına bozdurmak ya da borçlanmak zorunda kalmamak için en az <b>3–6 aylık zorunlu gider</b> kadar kolay erişilebilir para tutulur. Bu fon getiri için değil, güvence içindir. Fon tamamlanana kadar birikim payının bir kısmını buraya ayırmak yaygın bir yaklaşımdır.</p>
+    </details>
+    <details>
+      <summary>Enflasyon ve reel getiri</summary>
+      <p>Paranın gerçek değeri, getirinin enflasyonu ne kadar geçtiğine bağlıdır. Reel getiri ≈ (1 + nominal getiri) ÷ (1 + enflasyon) − 1. Örneğin yıllık %40 getiri ve %35 enflasyonda reel getiri yaklaşık %3,7'dir. Enflasyonun yüksek olduğu dönemlerde nakdi uzun süre faizsiz bekletmek, satın alma gücünü eritir.</p>
+      <form id="reelForm" autocomplete="off" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+        <label>Nominal getiri % <input name="nominal" inputmode="decimal" placeholder="40"></label>
+        <label>Enflasyon % <input name="enflasyon" inputmode="decimal" placeholder="35"></label>
+        <div class="kv" style="align-self:center"><span>Reel getiri</span><b id="reelSonuc">–</b></div>
+      </form>
+    </details>
+    <details>
+      <summary>Önce yüksek faizli borç</summary>
+      <p>Kredi kartı ve kredili mevduat faizleri, çoğu yatırımın beklenen getirisinden yüksektir. Bu tür bir borcun varsa, birikim payının önemli bir kısmını önce onu kapatmaya ayırmak çoğu zaman en garanti "getiri"dir. Kartın sadece asgarisini ödemek borcu uzatır.</p>
+    </details>
+    <details>
+      <summary>Çeşitlendirme</summary>
+      <p>Altın, enflasyona ve kur artışına karşı korunmada sık kullanılır ama tek başına bir portföy değildir; fiyatı uzun süre yatay ya da düşüşte kalabilir. Birikimi farklı türlere (ör. mevduat/para piyasası, altın, döviz, fonlar, hisse) yaymak, tek bir varlığın kötü dönemine karşı korur. Hangi oranla dağıtacağın vadene ve risk toleransına bağlıdır.</p>
+    </details>
+    <details>
+      <summary>Harcamanı takip et</summary>
+      <p>Bir ay boyunca tüm harcamalarını not etmek, paranın nereye gittiğini görmenin en hızlı yoludur. Küçük ve tekrarlayan harcamalar (abonelikler, günlük kahve, yemek siparişi) yıllık bazda şaşırtıcı tutarlara ulaşır.</p>
+    </details>
+    <div class="note">Bu bölüm genel finansal okuryazarlık bilgisidir, kişisel yatırım tavsiyesi değildir. Getiri hesapları örnek varsayımlara dayanır, garanti değildir.</div>
+  </section>
+</main>
+
+<script>
+// ---------- Ürün türleri (Harem Altın kodları) ----------
+const TURLER = [
+  { kod: 'KULCEALTIN', ad: 'Gram Altın (24 ayar)', birim: 'gr' },
+  { gizli: true, kod: 'ALTIN',      ad: 'Has Altın (24 ayar, 995)', birim: 'gr' },
+  { gizli: true, kod: 'AYAR22',     ad: '22 Ayar (bilezik vb.)', birim: 'gr' },
+  { gizli: true, kod: 'AYAR14',     ad: '14 Ayar', birim: 'gr' },
+  { kod: 'CEYREK_YENI', ad: 'Çeyrek Altın (yeni)', birim: 'adet' },
+  { kod: 'CEYREK_ESKI', ad: 'Çeyrek Altın (eski)', birim: 'adet' },
+  { kod: 'YARIM_YENI', ad: 'Yarım Altın (yeni)', birim: 'adet' },
+  { kod: 'YARIM_ESKI', ad: 'Yarım Altın (eski)', birim: 'adet' },
+  { kod: 'TEK_YENI',   ad: 'Tam Altın (yeni)', birim: 'adet' },
+  { kod: 'TEK_ESKI',   ad: 'Tam Altın (eski)', birim: 'adet' },
+  { kod: 'ATA_YENI',   ad: 'Ata Lira (yeni)', birim: 'adet' },
+  { kod: 'ATA_ESKI',   ad: 'Ata Lira (eski)', birim: 'adet' },
+  { kod: 'GREMESE_YENI', ad: 'Gremse (yeni)', birim: 'adet' },
+  { kod: 'ATA5_YENI',  ad: 'Ata Beşli (yeni)', birim: 'adet' },
+];
+const TUR = Object.fromEntries(TURLER.map(t => [t.kod, t]));
+// gizli: listeden kaldırıldı, sadece eski kayıtlar için tanımlı
+const GOSTER = ['KULCEALTIN', 'CEYREK_YENI', 'YARIM_YENI', 'TEK_YENI', 'ATA_YENI', 'USDTRY', 'EURTRY'];
+const AD_EK = { USDTRY: 'Dolar', EURTRY: 'Euro' };
+const DOVIZLER = [
+  { kod: 'TRY', ad: 'Türk Lirası (TL)', sembol: '₺' },
+  { kod: 'USD', ad: 'Dolar (USD)', sembol: '$', harem: 'USDTRY' },
+  { kod: 'EUR', ad: 'Euro (EUR)', sembol: '€', harem: 'EURTRY' },
+];
+const DOVIZ = Object.fromEntries(DOVIZLER.map(d => [d.kod, d]));
+
+// ---------- Yardımcılar ----------
+const $ = s => document.querySelector(s);
+const tl = (n, d = 2) => n == null || !isFinite(n) ? '–' : n.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }) + ' ₺';
+const sayi = (n, d = 2) => n == null || !isFinite(n) ? '–' : n.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: d });
+const yuzde = n => n == null || !isFinite(n) ? '–' : (n > 0 ? '+' : '') + n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+const isaret = n => n > 0.005 ? 'pos' : n < -0.005 ? 'neg' : '';
+const kz = n => n == null || !isFinite(n) ? '–' : (n > 0 ? '+' : '') + tl(n);
+const tarihTR = s => s ? s.split('-').reverse().join('.') : '';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const bugun = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+
+// "73.000" -> 73000, "6.083,33" -> 6083.33, "6083.33" -> 6083.33, "12,5" -> 12.5
+function oku(v) {
+  let s = String(v ?? '').trim().replace(/\s|₺|tl/gi, '');
+  if (!s) return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = Number(s);
+  return isFinite(n) ? n : NaN;
+}
+const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+// ---------- Durum ----------
+let maaslar = [], ayarlar = {};
+let alimlar = [], nakit = [], fiyat = {}, fiyatZaman = null, duzenlenen = null, nakitDuzenlenen = null;
+try { const c = JSON.parse(ls.get('sonFiyatlar') || 'null'); if (c) { fiyat = c.fiyat || {}; fiyatZaman = c.zaman; } } catch {}
+$('#baz').value = ls.get('baz') || 'alis';
+
+// ---------- Kayıtlar: bu cihazda (localStorage) ----------
+const VERI_ANAHTAR = 'altinTakipVeri';
+function veriOku() {
+  try {
+    const d = JSON.parse(localStorage.getItem(VERI_ANAHTAR) || '{}');
+    return { alimlar: d.alimlar || [], nakit: d.nakit || [], maaslar: d.maaslar || [], ayarlar: d.ayarlar || {} };
+  } catch { return { alimlar: [], nakit: [], maaslar: [], ayarlar: {} }; }
+}
+function veriYaz(d) {
+  try { localStorage.setItem(VERI_ANAHTAR, JSON.stringify(d)); }
+  catch { throw new Error('Kaydedilemedi: tarayıcı depolaması kullanılamıyor'); }
+}
+const sayiMi = v => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+const yeniId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const TEMIZLE = {
+  alimlar(b) {
+    const a = { tarih: String(b.tarih || '').slice(0, 10), tur: String(b.tur || 'KULCEALTIN').slice(0, 40), miktar: sayiMi(b.miktar), toplam: sayiMi(b.toplam), birimFiyat: sayiMi(b.birimFiyat), not: String(b.not || '').slice(0, 200) };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.tarih)) throw new Error('Tarih geçersiz');
+    if (!(a.miktar > 0)) throw new Error('Miktar 0\'dan büyük olmalı');
+    if (!(a.toplam > 0)) throw new Error('Toplam tutar 0\'dan büyük olmalı');
+    if (!(a.birimFiyat > 0)) throw new Error('Birim fiyat 0\'dan büyük olmalı');
+    return a;
+  },
+  nakit(b) {
+    const n = { aciklama: String(b.aciklama || 'Nakit').slice(0, 100), doviz: ['TRY', 'USD', 'EUR'].includes(b.doviz) ? b.doviz : 'TRY', tutar: sayiMi(b.tutar), tarih: String(b.tarih || bugun()).slice(0, 10) };
+    if (n.tutar === null) throw new Error('Tutar geçersiz');
+    return n;
+  },
+  maaslar(b) {
+    const m = { ay: String(b.ay || '').slice(0, 7), tutar: sayiMi(b.tutar), ekGelir: sayiMi(b.ekGelir) || 0, not: String(b.not || '').slice(0, 200) };
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m.ay)) throw new Error('Ay geçersiz');
+    if (!(m.tutar > 0)) throw new Error('Maaş tutarı 0\'dan büyük olmalı');
+    if (m.ekGelir < 0) throw new Error('Ek gelir negatif olamaz');
+    return m;
+  },
+};
+const AYAR_ALANLARI = { kural: 'str', ihtiyac: 'num', istek: 'num', birikim: 'num', acilAy: 'num', reelGetiri: 'num', yil: 'num' };
+async function api(yol, method = 'GET', body) {
+  const [kol, id] = yol.split('/');
+  const d = veriOku();
+  if (kol === 'ayarlar') {
+    if (method === 'PUT') {
+      for (const k in AYAR_ALANLARI) if (body[k] !== undefined) d.ayarlar[k] = AYAR_ALANLARI[k] === 'num' ? sayiMi(body[k]) : String(body[k]).slice(0, 20);
+      veriYaz(d);
+    }
+    return { ...d.ayarlar };
+  }
+  const temizle = TEMIZLE[kol];
+  if (!temizle) throw new Error('Bulunamadı');
+  if (method === 'GET') return d[kol].map(x => ({ ...x }));
+  if (method === 'POST') { const k = { id: yeniId(), ...temizle(body) }; d[kol].push(k); veriYaz(d); return k; }
+  if (method === 'PUT') {
+    const i = d[kol].findIndex(x => x.id === id);
+    if (i < 0) throw new Error('Kayıt yok');
+    d[kol][i] = { id, ...temizle(body) }; veriYaz(d); return d[kol][i];
+  }
+  if (method === 'DELETE') { d[kol] = d[kol].filter(x => x.id !== id); veriYaz(d); return { ok: true }; }
+  throw new Error('Desteklenmiyor');
+}
+async function yukle() {
+  // Maaş/ayar uçları eski sürüm sunucuda yoksa portföy yine de çalışsın
+  let eskiSunucu = false;
+  [alimlar, nakit, maaslar, ayarlar] = await Promise.all([api('alimlar'), api('nakit'),
+    api('maaslar').catch(() => { eskiSunucu = true; return []; }),
+    api('ayarlar').catch(() => { eskiSunucu = true; return {}; })]);
+  ciz();
+  if (window.butceCiz) butceCiz();
+}
+
+// ---------- Fiyat: Harem Altın canlı bağlantı (socket.io v4, websocket) ----------
+let ws, yenidenTimer, sonMesaj = 0;
+function baglan() {
+  clearTimeout(yenidenTimer);
+  try { ws && ws.close(); } catch {}
+  ws = new WebSocket('wss://hrmsocketonly.haremaltin.com/socket.io/?EIO=4&transport=websocket');
+  ws.onmessage = m => {
+    const s = String(m.data);
+    sonMesaj = Date.now();
+    if (s[0] === '0') ws.send('40');           // engine açıldı -> namespace bağlan
+    else if (s === '2') ws.send('3');          // ping -> pong
+    else if (s.startsWith('42')) {
+      try {
+        const [olay, veri] = JSON.parse(s.slice(2));
+        if (olay === 'price_changed' && veri && veri.data) {
+          for (const k in veri.data) fiyat[k] = veri.data[k];
+          fiyatZaman = veri.meta && veri.meta.time || Date.now();
+          ls.set('sonFiyatlar', JSON.stringify({ fiyat, zaman: fiyatZaman }));
+          durum(true);
+          cizGecikmeli();
+        }
+      } catch {}
+    }
+  };
+  ws.onclose = () => { durum(false); yenidenTimer = setTimeout(baglan, 5000); };
+  ws.onerror = () => { try { ws.close(); } catch {} };
+}
+// Bağlantı sessizce koparsa yeniden bağlan
+setInterval(() => { if (sonMesaj && Date.now() - sonMesaj > 70000) baglan(); }, 15000);
+
+function durum(acik) {
+  const z = fiyatZaman ? new Date(fiyatZaman).toLocaleTimeString('tr-TR') : null;
+  $('#dot').className = 'dot ' + (acik ? 'on' : 'off');
+  $('#durum').textContent = acik ? `Canlı · son güncelleme ${z}` : (z ? `Bağlantı yok, son bilinen fiyatlar (${new Date(fiyatZaman).toLocaleString('tr-TR')}) · yeniden deneniyor…` : 'Fiyatlara bağlanılamadı · yeniden deneniyor…');
+}
+
+const fiyatAl = (kod, baz = $('#baz').value) => { const f = fiyat[kod]; if (!f) return null; const n = Number(f[baz]); return n > 0 ? n : null; };
+// Nakit kaydının TL karşılığı (döviz ise Harem kuruyla); kur yoksa null
+const nakitKur = n => { const d = DOVIZ[n.doviz || 'TRY']; return !d || !d.harem ? 1 : fiyatAl(d.harem); };
+const nakitTL = n => { const k = nakitKur(n); return k == null ? null : n.tutar * k; };
+const toplamNakitTL = () => nakit.reduce((s, n) => s + (nakitTL(n) || 0), 0);
+const dovizTutar = (n, d = 2) => { const dv = DOVIZ[n.doviz || 'TRY']; return !dv || dv.kod === 'TRY' ? tl(n.tutar) : sayi(n.tutar, d) + ' ' + dv.sembol; };
+
+let cizBekliyor = false;
+function cizGecikmeli() { if (!cizBekliyor) { cizBekliyor = true; setTimeout(() => { cizBekliyor = false; ciz(); if (window.butceCiz) butceCiz(); }, 400); } }
+
+// ---------- Hesap & çizim ----------
+function ciz() {
+  // Alımlar
+  const satirlar = [...alimlar].sort((a, b) => b.tarih.localeCompare(a.tarih));
+  let topOdenen = 0, topDeger = 0, odenenFiyatli = 0, eksikFiyat = false;
+  const turOzet = {};
+  $('#alimTablo').innerHTML = satirlar.length ? satirlar.map(a => {
+    const t = TUR[a.tur] || { ad: a.tur, birim: '' };
+    const g = fiyatAl(a.tur);
+    const deger = g != null ? g * a.miktar : null;
+    const fark = deger != null ? deger - a.toplam : null;
+    topOdenen += a.toplam;
+    if (deger != null) { topDeger += deger; odenenFiyatli += a.toplam; } else eksikFiyat = true;
+    const o = turOzet[a.tur] ||= { miktar: 0, odenen: 0 };
+    o.miktar += a.miktar; o.odenen += a.toplam;
+    return `<tr>
+      <td>${tarihTR(a.tarih)}</td>
+      <td>${esc(t.ad)}${a.not ? `<br><small style="color:var(--muted)">${esc(a.not)}</small>` : ''}</td>
+      <td>${sayi(a.miktar, 3)} ${t.birim}</td>
+      <td>${tl(a.toplam)}</td>
+      <td>${tl(a.birimFiyat)}</td>
+      <td>${tl(g)}</td>
+      <td>${tl(deger)}</td>
+      <td class="${isaret(fark)}">${kz(fark)}</td>
+      <td class="${isaret(fark)}">${fark != null ? yuzde(fark / a.toplam * 100) : '–'}</td>
+      <td><div class="actions"><button class="ghost small" onclick="duzenle('${a.id}')">Düzenle</button><button class="ghost small" onclick="sil('${a.id}')">Sil</button></div></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="10" class="empty">Henüz alım yok. Yukarıdan ilk alımınızı ekleyin.</td></tr>`;
+
+  // Fiyatı henüz gelmeyen alımlar kâr/zarara katılmaz (yoksa -%100 görünürdü)
+  const topKZ = odenenFiyatli ? topDeger - odenenFiyatli : null;
+  $('#alimToplam').innerHTML = satirlar.length ? `<tr><td>Toplam</td><td></td><td></td><td>${tl(topOdenen)}</td><td></td><td></td><td>${tl(topDeger)}</td><td class="${isaret(topKZ)}">${kz(topKZ)}</td><td class="${isaret(topKZ)}">${topKZ != null ? yuzde(topKZ / odenenFiyatli * 100) : '–'}</td><td></td></tr>` : '';
+
+  // Tür özeti
+  const turlar = Object.keys(turOzet);
+  $('#turTablo').innerHTML = turlar.length ? turlar.map(k => {
+    const o = turOzet[k], t = TUR[k] || { ad: k, birim: '' }, g = fiyatAl(k);
+    const deger = g != null ? g * o.miktar : null, fark = deger != null ? deger - o.odenen : null;
+    return `<tr><td>${esc(t.ad)}</td><td></td><td>${sayi(o.miktar, 3)} ${t.birim}</td><td>${tl(o.odenen / o.miktar)}</td><td>${tl(g)}</td><td>${tl(o.odenen)}</td><td>${tl(deger)}</td><td class="${isaret(fark)}">${kz(fark)}</td><td class="${isaret(fark)}">${fark != null ? yuzde(fark / o.odenen * 100) : '–'}</td></tr>`;
+  }).join('') : `<tr><td colspan="9" class="empty">–</td></tr>`;
+
+  // Nakit
+  const topNakit = toplamNakitTL();
+  const nakitKurEksik = nakit.some(n => nakitTL(n) == null);
+  $('#nakitTablo').innerHTML = nakit.length ? nakit.map(n => `<tr>
+      <td>${esc(n.aciklama)}</td><td>${tarihTR(n.tarih)}</td><td>${dovizTutar(n)}</td>
+      <td>${(n.doviz || 'TRY') === 'TRY' ? '' : (nakitKur(n) ? sayi(nakitKur(n), 4) : '–')}</td><td>${tl(nakitTL(n))}</td>
+      <td><div class="actions"><button class="ghost small" onclick="nakitDuzenle('${n.id}')">Düzenle</button><button class="ghost small" onclick="nakitSil('${n.id}')">Sil</button></div></td></tr>`).join('')
+    : `<tr><td colspan="6" class="empty">Nakit eklenmedi.</td></tr>`;
+  $('#nakitToplam').innerHTML = nakit.length ? `<tr><td>Toplam (TL)</td><td colspan="3" class="mini" style="text-align:left;font-weight:400">${nakitKurEksik ? 'Bazı kurlar henüz gelmedi' : nakit.some(n => (n.doviz || 'TRY') !== 'TRY') ? 'Dövizler Harem ' + ($('#baz').value === 'alis' ? 'alış' : 'satış') + ' kuruyla' : ''}</td><td>${tl(topNakit)}</td><td></td></tr>` : '';
+
+  // Özet kartları
+  const toplamGram24 = alimlar.filter(a => ['KULCEALTIN', 'ALTIN'].includes(a.tur)).reduce((s, a) => s + a.miktar, 0);
+  const portfoy = topDeger + topNakit;
+  $('#ozet').innerHTML = `
+    <div class="stat main"><div class="lbl">Toplam Portföy (altın + nakit)</div><div class="val">${tl(portfoy)}</div><div class="sub" style="color:var(--muted)">${eksikFiyat ? 'Bazı fiyatlar henüz gelmedi' : 'Harem ' + ($('#baz').value === 'alis' ? 'alış' : 'satış') + ' fiyatıyla'}</div></div>
+    <div class="stat"><div class="lbl">Altın Kâr / Zarar</div><div class="val ${isaret(topKZ)}">${topKZ != null ? kz(topKZ) : '–'}</div><div class="sub ${isaret(topKZ)}">${topKZ != null ? yuzde(topKZ / odenenFiyatli * 100) : (satirlar.length ? 'Fiyat bekleniyor' : '')}</div></div>
+    <div class="stat"><div class="lbl">Altın Güncel Değer</div><div class="val">${odenenFiyatli || !satirlar.length ? tl(topDeger) : '–'}</div><div class="sub" style="color:var(--muted)">${toplamGram24 ? sayi(toplamGram24, 3) + ' gr 24 ayar' : ''}</div></div>
+    <div class="stat"><div class="lbl">Altına Ödenen Toplam</div><div class="val">${tl(topOdenen)}</div><div class="sub" style="color:var(--muted)">${alimlar.length} alım</div></div>
+    <div class="stat"><div class="lbl">Nakit</div><div class="val">${tl(topNakit)}</div><div class="sub" style="color:var(--muted)">${portfoy > 0 ? sayi(topNakit / portfoy * 100, 1) + '% portföyün' : ''}</div></div>`;
+
+  // Canlı fiyat kutuları
+  $('#fiyatlar').innerHTML = GOSTER.filter(k => fiyat[k]).map(k => {
+    const f = fiyat[k], ad = TUR[k]?.ad || AD_EK[k] || k;
+    return `<div class="price"><b>${esc(ad)}</b><div class="row"><span>Alış</span><span>${sayi(Number(f.alis), 2)}</span></div><div class="row"><span>Satış</span><span>${sayi(Number(f.satis), 2)}</span></div></div>`;
+  }).join('') || '<div class="empty">Fiyat bekleniyor…</div>';
+}
+
+// ---------- Alım formu ----------
+const form = $('#alimForm');
+$('#turSec').innerHTML = TURLER.filter(t => !t.gizli).map(t => `<option value="${t.kod}">${t.ad}</option>`).join('');
+$('#dovizSec').innerHTML = DOVIZLER.map(d => `<option value="${d.kod}">${d.ad}</option>`).join('');
+function formSifirla() {
+  form.reset(); duzenlenen = null;
+  form.tarih.value = bugun();
+  form.tur.value = ls.get('sonTur') || 'KULCEALTIN';
+  $('#kaydetBtn').textContent = 'Ekle'; $('#iptalBtn').hidden = true; $('#alimErr').textContent = '';
+  turDegisti();
+}
+function turDegisti() { $('#miktarLbl').textContent = `Miktar (${TUR[form.tur.value]?.birim || 'gr'})`; ipucu(); }
+function ipucu() {
+  const m = oku(form.miktar.value), t = oku(form.toplam.value), b = oku(form.birimFiyat.value);
+  let s = 'Birim fiyatı kendiniz girin. Boş bırakırsanız toplam ÷ miktar olarak hesaplanır.';
+  if (m > 0 && t > 0) {
+    s = `Toplam ÷ miktar = ${tl(t / m)}`;
+    if (b > 0 && Math.abs(b * m - t) / t > 0.01) s += ` · Not: girdiğiniz birim fiyat × miktar = ${tl(b * m)} (ödenenden farklı). Kâr/zarar ödenen toplama göre hesaplanır.`;
+  }
+  $('#alimHint').textContent = s;
+}
+form.tur.addEventListener('change', turDegisti);
+['miktar', 'toplam', 'birimFiyat'].forEach(n => form[n].addEventListener('input', ipucu));
+$('#iptalBtn').onclick = formSifirla;
+form.onsubmit = async e => {
+  e.preventDefault();
+  const miktar = oku(form.miktar.value), toplam = oku(form.toplam.value);
+  let birimFiyat = oku(form.birimFiyat.value);
+  if (birimFiyat == null && miktar > 0 && toplam > 0) birimFiyat = Math.round(toplam / miktar * 100) / 100;
+  const veri = { tarih: form.tarih.value, tur: form.tur.value, miktar, toplam, birimFiyat, not: form.not.value };
+  // Yazım hatası kontrolü: birim fiyat × miktar ödenen toplamdan %10'dan fazla saparsa sor
+  if (miktar > 0 && toplam > 0 && birimFiyat > 0 && Math.abs(birimFiyat * miktar - toplam) / toplam > 0.10 &&
+      !confirm(`Birim fiyat ${tl(birimFiyat)} × ${sayi(miktar, 3)} = ${tl(birimFiyat * miktar)}, ama ödenen toplam ${tl(toplam)}.\nYazım hatası olabilir. Yine de kaydedilsin mi?`)) return;
+  try {
+    if (duzenlenen) await api('alimlar/' + duzenlenen, 'PUT', veri); else await api('alimlar', 'POST', veri);
+  } catch (err) { $('#alimErr').textContent = 'Kaydedilemedi: ' + err.message; return; }
+  ls.set('sonTur', veri.tur);
+  formSifirla();
+  try { await yukle(); } catch (err) { $('#alimErr').textContent = 'Kaydedildi ama liste yenilenemedi: ' + err.message; }
+};
+window.duzenle = id => {
+  const a = alimlar.find(x => x.id === id); if (!a) return;
+  duzenlenen = id;
+  form.tarih.value = a.tarih; form.tur.value = a.tur; form.miktar.value = sayi(a.miktar, 3);
+  form.toplam.value = sayi(a.toplam); form.birimFiyat.value = sayi(a.birimFiyat); form.not.value = a.not || '';
+  $('#kaydetBtn').textContent = 'Kaydet'; $('#iptalBtn').hidden = false; turDegisti();
+  form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+window.sil = async id => {
+  const a = alimlar.find(x => x.id === id);
+  if (!a || !confirm(`${tarihTR(a.tarih)} tarihli ${sayi(a.miktar, 3)} ${TUR[a.tur]?.birim || ''} alım silinsin mi?`)) return;
+  await api('alimlar/' + id, 'DELETE'); await yukle();
+};
+
+// ---------- Nakit formu ----------
+const nf = $('#nakitForm');
+function dovizDegisti() { const d = DOVIZ[nf.doviz.value]; $('#tutarLbl').textContent = `Tutar (${d.kod === 'TRY' ? 'TL' : d.kod})`; }
+nf.doviz.addEventListener('change', dovizDegisti);
+function nakitSifirla() { nf.reset(); dovizDegisti(); nakitDuzenlenen = null; $('#nakitBtn').textContent = 'Ekle'; $('#nakitIptal').hidden = true; $('#nakitErr').textContent = ''; }
+$('#nakitIptal').onclick = nakitSifirla;
+nf.onsubmit = async e => {
+  e.preventDefault();
+  const veri = { aciklama: nf.aciklama.value, doviz: nf.doviz.value, tutar: oku(nf.tutar.value), tarih: bugun() };
+  try {
+    if (nakitDuzenlenen) await api('nakit/' + nakitDuzenlenen, 'PUT', veri); else await api('nakit', 'POST', veri);
+  } catch (err) { $('#nakitErr').textContent = 'Kaydedilemedi: ' + err.message; return; }
+  nakitSifirla();
+  try { await yukle(); } catch (err) { $('#nakitErr').textContent = 'Kaydedildi ama liste yenilenemedi: ' + err.message; }
+};
+window.nakitDuzenle = id => {
+  const n = nakit.find(x => x.id === id); if (!n) return;
+  nakitDuzenlenen = id; nf.aciklama.value = n.aciklama; nf.doviz.value = n.doviz || 'TRY'; dovizDegisti(); nf.tutar.value = sayi(n.tutar);
+  $('#nakitBtn').textContent = 'Kaydet'; $('#nakitIptal').hidden = false; nf.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+window.nakitSil = async id => {
+  const n = nakit.find(x => x.id === id);
+  if (!n || !confirm(`"${n.aciklama}" silinsin mi?`)) return;
+  await api('nakit/' + id, 'DELETE'); await yukle();
+};
+
+$('#baz').onchange = () => { ls.set('baz', $('#baz').value); ciz(); };
+
+formSifirla();
+durum(false);
+yukle().catch(e => alert('Veriler yüklenemedi: ' + e.message));
+baglan();
+</script>
+<script src="butce.js"></script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
