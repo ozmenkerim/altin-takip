@@ -400,14 +400,19 @@ async function yukle() {
 }
 
 // ---------- Fiyat: Harem Altın canlı bağlantı (socket.io v4, websocket) ----------
-let ws, yenidenTimer, sonMesaj = 0;
+// Harem birden fazla adres kullanıyor: biri çalışmazsa sıradakini dene, çalışanı hatırla
+const SUNUCULAR = ['hrmsocketonly.haremaltin.com', 'socketweb.haremaltin.com', 'socket.haremaltin.com'];
+let sunucu = Math.max(0, SUNUCULAR.indexOf(ls.get('fiyatSunucu')));
+let ws, yenidenTimer, sonMesaj = 0, veriGeldi = false;
 function baglan() {
   clearTimeout(yenidenTimer);
   if (ws) { ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch {} }
-  ws = new WebSocket('wss://hrmsocketonly.haremaltin.com/socket.io/?EIO=4&transport=websocket');
+  veriGeldi = false;
+  ws = new WebSocket(`wss://${SUNUCULAR[sunucu]}/socket.io/?EIO=4&transport=websocket`);
   ws.onmessage = m => {
     const s = String(m.data);
     sonMesaj = Date.now();
+    if (!veriGeldi && s.startsWith('42')) { veriGeldi = true; ls.set('fiyatSunucu', SUNUCULAR[sunucu]); }
     if (s[0] === '0') ws.send('40');           // engine açıldı -> namespace bağlan
     else if (s === '2') ws.send('3');          // ping -> pong
     else if (s.startsWith('42')) {
@@ -423,7 +428,7 @@ function baglan() {
       } catch {}
     }
   };
-  ws.onclose = () => { durum(false); yenidenTimer = setTimeout(baglan, 5000); };
+  ws.onclose = () => { if (!veriGeldi) sunucu = (sunucu + 1) % SUNUCULAR.length; durum(false); yenidenTimer = setTimeout(baglan, veriGeldi || sunucu ? 1000 : 5000); };
   ws.onerror = () => { try { ws.close(); } catch {} };
 }
 // Bağlantı sessizce koparsa yeniden bağlan
