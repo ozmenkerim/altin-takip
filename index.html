@@ -403,7 +403,7 @@ async function yukle() {
 let ws, yenidenTimer, sonMesaj = 0;
 function baglan() {
   clearTimeout(yenidenTimer);
-  try { ws && ws.close(); } catch {}
+  if (ws) { ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch {} }
   ws = new WebSocket('wss://hrmsocketonly.haremaltin.com/socket.io/?EIO=4&transport=websocket');
   ws.onmessage = m => {
     const s = String(m.data);
@@ -428,6 +428,14 @@ function baglan() {
 }
 // Bağlantı sessizce koparsa yeniden bağlan
 setInterval(() => { if (sonMesaj && Date.now() - sonMesaj > 70000) baglan(); }, 15000);
+// Telefonda uygulama arka plandan geri açılınca bağlantı ölü kalabiliyor: hemen yeniden bağlan
+function uyaninca() {
+  if (document.visibilityState !== 'visible') return;
+  if (!ws || ws.readyState !== 1 || Date.now() - sonMesaj > 10000) { $('#durum').textContent = 'Fiyatlar güncelleniyor…'; baglan(); }
+}
+document.addEventListener('visibilitychange', uyaninca);
+window.addEventListener('pageshow', e => { if (e.persisted) uyaninca(); });
+window.addEventListener('online', uyaninca);
 
 function durum(acik) {
   const z = fiyatZaman ? new Date(fiyatZaman).toLocaleTimeString('tr-TR') : null;
