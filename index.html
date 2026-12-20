@@ -110,8 +110,8 @@
       <h2>Altın Alımları</h2>
       <label style="grid-auto-flow:column;align-items:center;gap:6px">Değerleme:
         <select id="baz">
-          <option value="alis">Harem alış (bozdurursam alacağım)</option>
-          <option value="satis">Harem satış</option>
+          <option value="alis">Alış (bozdurursam alacağım)</option>
+          <option value="satis">Satış</option>
         </select>
       </label>
     </div>
@@ -164,7 +164,7 @@
   </section>
 
   <section class="card">
-    <h2>Harem Altın Canlı Fiyatlar</h2>
+    <h2>Güncel Fiyatlar</h2>
     <div class="prices" id="fiyatlar"></div>
   </section>
 </main>
@@ -399,45 +399,32 @@ async function yukle() {
   if (window.butceCiz) butceCiz();
 }
 
-// ---------- Fiyat: Harem Altın canlı bağlantı (socket.io v4, websocket) ----------
-// Harem birden fazla adres kullanıyor: biri çalışmazsa sıradakini dene, çalışanı hatırla
-const SUNUCULAR = ['hrmsocketonly.haremaltin.com', 'socketweb.haremaltin.com', 'socket.haremaltin.com'];
-let sunucu = Math.max(0, SUNUCULAR.indexOf(ls.get('fiyatSunucu')));
-let ws, yenidenTimer, sonMesaj = 0, veriGeldi = false;
-function baglan() {
-  clearTimeout(yenidenTimer);
-  if (ws) { ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch {} }
-  veriGeldi = false;
-  ws = new WebSocket(`wss://${SUNUCULAR[sunucu]}/socket.io/?EIO=4&transport=websocket`);
-  ws.onmessage = m => {
-    const s = String(m.data);
-    sonMesaj = Date.now();
-    if (!veriGeldi && s.startsWith('42')) { veriGeldi = true; ls.set('fiyatSunucu', SUNUCULAR[sunucu]); }
-    if (s[0] === '0') ws.send('40');           // engine açıldı -> namespace bağlan
-    else if (s === '2') ws.send('3');          // ping -> pong
-    else if (s.startsWith('42')) {
-      try {
-        const [olay, veri] = JSON.parse(s.slice(2));
-        if (olay === 'price_changed' && veri && veri.data) {
-          for (const k in veri.data) fiyat[k] = veri.data[k];
-          fiyatZaman = veri.meta && veri.meta.time || Date.now();
-          ls.set('sonFiyatlar', JSON.stringify({ fiyat, zaman: fiyatZaman }));
-          durum(true);
-          cizGecikmeli();
-        }
-      } catch {}
-    }
-  };
-  ws.onclose = () => { if (!veriGeldi) sunucu = (sunucu + 1) % SUNUCULAR.length; durum(false); yenidenTimer = setTimeout(baglan, veriGeldi || sunucu ? 1000 : 5000); };
-  ws.onerror = () => { try { ws.close(); } catch {} };
+// ---------- Fiyat: Truncgil Finans (herkese açık, ücretsiz JSON) ----------
+// Harem 12/2026'da dış bağlantıları bot korumasıyla kapattı; fiyatlar artık buradan geliyor.
+const FIYAT_URL = 'https://finans.truncgil.com/v4/today.json';
+const KAYNAK_KOD = { KULCEALTIN: 'GRA', ALTIN: 'HAS', AYAR22: 'YIA', AYAR14: '14AYARALTIN',
+  CEYREK_YENI: 'CEYREKALTIN', CEYREK_ESKI: 'CEYREKALTIN', YARIM_YENI: 'YARIMALTIN', YARIM_ESKI: 'YARIMALTIN',
+  TEK_YENI: 'TAMALTIN', TEK_ESKI: 'TAMALTIN', ATA_YENI: 'ATAALTIN', ATA_ESKI: 'ATAALTIN',
+  GREMESE_YENI: 'GREMSEALTIN', ATA5_YENI: 'BESLIALTIN', USDTRY: 'USD', EURTRY: 'EUR' };
+let yukleniyor = false;
+async function fiyatGetir() {
+  if (yukleniyor) return; yukleniyor = true;
+  try {
+    const r = await fetch(FIYAT_URL, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json(), yeni = {};
+    for (const [kod, k] of Object.entries(KAYNAK_KOD)) { const v = j[k]; if (v && v.Buying > 0) yeni[kod] = { alis: v.Buying, satis: v.Selling > 0 ? v.Selling : v.Buying }; }
+    if (!Object.keys(yeni).length) throw new Error('boş');
+    fiyat = yeni; fiyatZaman = Date.now();
+    ls.set('sonFiyatlar', JSON.stringify({ fiyat, zaman: fiyatZaman }));
+    durum(true); cizGecikmeli();
+  } catch { durum(false); }
+  finally { yukleniyor = false; }
 }
-// Bağlantı sessizce koparsa yeniden bağlan
-setInterval(() => { if (sonMesaj && Date.now() - sonMesaj > 70000) baglan(); }, 15000);
-// Telefonda uygulama arka plandan geri açılınca bağlantı ölü kalabiliyor: hemen yeniden bağlan
-function uyaninca() {
-  if (document.visibilityState !== 'visible') return;
-  if (!ws || ws.readyState !== 1 || Date.now() - sonMesaj > 10000) { $('#durum').textContent = 'Fiyatlar güncelleniyor…'; baglan(); }
-}
+const baglan = fiyatGetir;
+// Sayfa açıkken dakikada bir yenile; uygulama öne gelince hemen yenile
+setInterval(() => { if (document.visibilityState === 'visible') fiyatGetir(); }, 60000);
+function uyaninca() { if (document.visibilityState === 'visible' && Date.now() - (fiyatZaman || 0) > 30000) { $('#durum').textContent = 'Fiyatlar güncelleniyor…'; fiyatGetir(); } }
 document.addEventListener('visibilitychange', uyaninca);
 window.addEventListener('pageshow', e => { if (e.persisted) uyaninca(); });
 window.addEventListener('online', uyaninca);
@@ -445,7 +432,7 @@ window.addEventListener('online', uyaninca);
 function durum(acik) {
   const z = fiyatZaman ? new Date(fiyatZaman).toLocaleTimeString('tr-TR') : null;
   $('#dot').className = 'dot ' + (acik ? 'on' : 'off');
-  $('#durum').textContent = acik ? `Canlı · son güncelleme ${z}` : (z ? `Bağlantı yok, son bilinen fiyatlar (${new Date(fiyatZaman).toLocaleString('tr-TR')}) · yeniden deneniyor…` : 'Fiyatlara bağlanılamadı · yeniden deneniyor…');
+  $('#durum').textContent = acik ? `Güncel · son güncelleme ${z}` : (z ? `Bağlantı yok, son bilinen fiyatlar (${new Date(fiyatZaman).toLocaleString('tr-TR')}) · 1 dk içinde yeniden denenecek` : 'Fiyatlar alınamadı · 1 dk içinde yeniden denenecek');
 }
 
 const fiyatAl = (kod, baz = $('#baz').value) => { const f = fiyat[kod]; if (!f) return null; const n = Number(f[baz]); return n > 0 ? n : null; };
@@ -507,13 +494,13 @@ function ciz() {
       <td>${(n.doviz || 'TRY') === 'TRY' ? '' : (nakitKur(n) ? sayi(nakitKur(n), 4) : '–')}</td><td>${tl(nakitTL(n))}</td>
       <td><div class="actions"><button class="ghost small" onclick="nakitDuzenle('${n.id}')">Düzenle</button><button class="ghost small" onclick="nakitSil('${n.id}')">Sil</button></div></td></tr>`).join('')
     : `<tr><td colspan="6" class="empty">Nakit eklenmedi.</td></tr>`;
-  $('#nakitToplam').innerHTML = nakit.length ? `<tr><td>Toplam (TL)</td><td colspan="3" class="mini" style="text-align:left;font-weight:400">${nakitKurEksik ? 'Bazı kurlar henüz gelmedi' : nakit.some(n => (n.doviz || 'TRY') !== 'TRY') ? 'Dövizler Harem ' + ($('#baz').value === 'alis' ? 'alış' : 'satış') + ' kuruyla' : ''}</td><td>${tl(topNakit)}</td><td></td></tr>` : '';
+  $('#nakitToplam').innerHTML = nakit.length ? `<tr><td>Toplam (TL)</td><td colspan="3" class="mini" style="text-align:left;font-weight:400">${nakitKurEksik ? 'Bazı kurlar henüz gelmedi' : nakit.some(n => (n.doviz || 'TRY') !== 'TRY') ? 'Dövizler ' + ($('#baz').value === 'alis' ? 'alış' : 'satış') + ' kuruyla' : ''}</td><td>${tl(topNakit)}</td><td></td></tr>` : '';
 
   // Özet kartları
   const toplamGram24 = alimlar.filter(a => ['KULCEALTIN', 'ALTIN'].includes(a.tur)).reduce((s, a) => s + a.miktar, 0);
   const portfoy = topDeger + topNakit;
   $('#ozet').innerHTML = `
-    <div class="stat main"><div class="lbl">Toplam Portföy (altın + nakit)</div><div class="val">${tl(portfoy)}</div><div class="sub" style="color:var(--muted)">${eksikFiyat ? 'Bazı fiyatlar henüz gelmedi' : 'Harem ' + ($('#baz').value === 'alis' ? 'alış' : 'satış') + ' fiyatıyla'}</div></div>
+    <div class="stat main"><div class="lbl">Toplam Portföy (altın + nakit)</div><div class="val">${tl(portfoy)}</div><div class="sub" style="color:var(--muted)">${eksikFiyat ? 'Bazı fiyatlar henüz gelmedi' : ($('#baz').value === 'alis' ? 'Alış' : 'Satış') + ' fiyatıyla'}</div></div>
     <div class="stat"><div class="lbl">Altın Kâr / Zarar</div><div class="val ${isaret(topKZ)}">${topKZ != null ? kz(topKZ) : '–'}</div><div class="sub ${isaret(topKZ)}">${topKZ != null ? yuzde(topKZ / odenenFiyatli * 100) : (satirlar.length ? 'Fiyat bekleniyor' : '')}</div></div>
     <div class="stat"><div class="lbl">Altın Güncel Değer</div><div class="val">${odenenFiyatli || !satirlar.length ? tl(topDeger) : '–'}</div><div class="sub" style="color:var(--muted)">${toplamGram24 ? sayi(toplamGram24, 3) + ' gr 24 ayar' : ''}</div></div>
     <div class="stat"><div class="lbl">Altına Ödenen Toplam</div><div class="val">${tl(topOdenen)}</div><div class="sub" style="color:var(--muted)">${alimlar.length} alım</div></div>
