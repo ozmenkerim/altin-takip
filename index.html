@@ -406,11 +406,14 @@ const KAYNAK_KOD = { KULCEALTIN: 'GRA', ALTIN: 'HAS', AYAR22: 'YIA', AYAR14: '14
   CEYREK_YENI: 'CEYREKALTIN', CEYREK_ESKI: 'CEYREKALTIN', YARIM_YENI: 'YARIMALTIN', YARIM_ESKI: 'YARIMALTIN',
   TEK_YENI: 'TAMALTIN', TEK_ESKI: 'TAMALTIN', ATA_YENI: 'ATAALTIN', ATA_ESKI: 'ATAALTIN',
   GREMESE_YENI: 'GREMSEALTIN', ATA5_YENI: 'BESLIALTIN', USDTRY: 'USD', EURTRY: 'EUR' };
-let yukleniyor = false;
+let yukleniyor = false, tekrarTimer;
 async function fiyatGetir() {
   if (yukleniyor) return; yukleniyor = true;
+  clearTimeout(tekrarTimer);
+  // Uyku/ağ değişiminde istek asılı kalabiliyor: 10 sn'de cevap yoksa iptal et (yoksa yenileme kilitleniyordu)
+  const iptal = new AbortController(), sure = setTimeout(() => iptal.abort(), 10000);
   try {
-    const r = await fetch(FIYAT_URL, { cache: 'no-store' });
+    const r = await fetch(FIYAT_URL + '?t=' + Date.now(), { cache: 'no-store', signal: iptal.signal });
     if (!r.ok) throw new Error(r.status);
     const j = await r.json(), yeni = {};
     for (const [kod, k] of Object.entries(KAYNAK_KOD)) { const v = j[k]; if (v && v.Buying > 0) yeni[kod] = { alis: v.Buying, satis: v.Selling > 0 ? v.Selling : v.Buying }; }
@@ -418,8 +421,8 @@ async function fiyatGetir() {
     fiyat = yeni; fiyatZaman = Date.now();
     ls.set('sonFiyatlar', JSON.stringify({ fiyat, zaman: fiyatZaman }));
     durum(true); cizGecikmeli();
-  } catch { durum(false); }
-  finally { yukleniyor = false; }
+  } catch { durum(false); tekrarTimer = setTimeout(fiyatGetir, 15000); }   // hata olursa 15 sn sonra tekrar dene
+  finally { clearTimeout(sure); yukleniyor = false; }
 }
 const baglan = fiyatGetir;
 // Sayfa açıkken dakikada bir yenile; uygulama öne gelince hemen yenile
@@ -432,7 +435,7 @@ window.addEventListener('online', uyaninca);
 function durum(acik) {
   const z = fiyatZaman ? new Date(fiyatZaman).toLocaleTimeString('tr-TR') : null;
   $('#dot').className = 'dot ' + (acik ? 'on' : 'off');
-  $('#durum').textContent = acik ? `Güncel · son güncelleme ${z}` : (z ? `Bağlantı yok, son bilinen fiyatlar (${new Date(fiyatZaman).toLocaleString('tr-TR')}) · 1 dk içinde yeniden denenecek` : 'Fiyatlar alınamadı · 1 dk içinde yeniden denenecek');
+  $('#durum').textContent = acik ? `Güncel · son güncelleme ${z}` : (z ? `Bağlantı yok, son bilinen fiyatlar (${new Date(fiyatZaman).toLocaleString('tr-TR')}) · birazdan yeniden denenecek` : 'Fiyatlar alınamadı · birazdan yeniden denenecek');
 }
 
 const fiyatAl = (kod, baz = $('#baz').value) => { const f = fiyat[kod]; if (!f) return null; const n = Number(f[baz]); return n > 0 ? n : null; };
